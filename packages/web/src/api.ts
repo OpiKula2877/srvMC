@@ -1,4 +1,5 @@
 import {
+  type UpdateState,
   type PlayLauncher,
   type PlayResult,
   type PlaySettings,
@@ -211,6 +212,8 @@ export const api = {
   deleteUser: (id: string) => request<void>('DELETE', `/api/users/${id}`),
   setLanguage: (lang: Lang) => request<{ lang: Lang }>('PUT', '/api/panel/language', { lang }),
   canRestart: () => request<{ available: boolean }>('GET', '/api/panel/restart'),
+  updateState: () => request<UpdateState>('GET', '/api/panel/update'),
+  installUpdate: () => request<UpdateState>('POST', '/api/panel/update'),
   playState: () => request<PlayState>('GET', '/api/play'),
   setPlaySettings: (patch: Partial<PlaySettings>) => request<PlaySettings>('PUT', '/api/panel/play', patch),
   play: (id: string, launcher?: PlayLauncher) => request<PlayResult>('POST', `/api/servers/${id}/play`, launcher ? { launcher } : {}),

@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
@@ -109,7 +110,15 @@ async function boot(): Promise<void> {
     app.relaunch();
     app.quit();
   };
-  const options = { webDir: path.join(here, 'web'), autoStartServers: true, secretBox, localToken, downloadsDir: app.getPath('downloads'), onRestart: restart, onLanguage: trayTexts };
+  // An update: once this process is gone (servers stopped cleanly), the installer runs silently
+  // into the same folder and starts srvMC again (--force-run). Windows asks for admin rights.
+  const installUpdate = (installer: string) => {
+    const quoted = installer.replace(/'/g, "''");
+    const script = `Wait-Process -Id ${process.pid} -ErrorAction SilentlyContinue; Start-Process -FilePath '${quoted}' -ArgumentList '/S','--force-run' -Verb RunAs`;
+    spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    app.quit();
+  };
+  const options = { webDir: path.join(here, 'web'), autoStartServers: true, secretBox, localToken, downloadsDir: app.getPath('downloads'), onRestart: restart, onLanguage: trayTexts, installUpdate };
   try {
     backend = await startBackend({ ...options, port: PREFERRED_PORT });
   } catch (err) {

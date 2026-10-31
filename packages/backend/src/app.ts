@@ -31,6 +31,7 @@ import { registerNetworkRoutes } from './routes/network.ts';
 import { registerWorldRoutes } from './routes/worlds.ts';
 import { registerPlayRoutes } from './routes/play.ts';
 import { PlayService } from './play/service.ts';
+import { UpdateService } from './update.ts';
 import { Scheduler } from './scheduler.ts';
 import type { SecretBox } from './secrets.ts';
 import { ServerStore } from './store.ts';
@@ -67,6 +68,8 @@ export interface BackendOptions {
   onRestart?: () => void;
   /** Called after the owner switched the app's language (the desktop app rebuilds its tray menu). */
   onLanguage?: () => void;
+  /** Quits the app and runs a downloaded srvMC installer (the desktop app). Without it the panel only links to the release. */
+  installUpdate?: (installer: string) => void;
 }
 
 export interface Backend {
@@ -314,6 +317,25 @@ export async function startBackend(opts: BackendOptions = {}): Promise<Backend> 
       return { lang: getLang() };
     },
   );
+  const updates = new UpdateService(
+    paths,
+    VERSION,
+    opts.installUpdate &&
+      (async (installer) => {
+        // The servers that run now start again after the update, like after a restart.
+        const running = manager.all().filter((i) => i.running).map((i) => i.cfg.id);
+        await writeFile(resumeFile, JSON.stringify(running), 'utf8');
+        setTimeout(() => opts.installUpdate!(installer), 300);
+      }),
+  );
+  updates.start();
+  app.get('/api/panel/update', () => updates.info());
+  app.post('/api/panel/update/check', () => updates.check());
+  app.post('/api/panel/update', async (_req, reply) => {
+    // Answer at once; the panel follows the download through GET.
+    void updates.update().catch(() => undefined);
+    reply.code(202).send(updates.info());
+  });
   app.get('/api/panel/restart', () => ({ available: !!opts.onRestart }));
   app.post('/api/panel/restart', async (_req, reply) => {
     if (!opts.onRestart) throw new UserError(t('Only the desktop app can restart.'));
@@ -361,6 +383,7 @@ export async function startBackend(opts: BackendOptions = {}): Promise<Backend> 
     url: `http://127.0.0.1:${port}`,
     manager,
     async close() {
+      updates.stop();
       backups.stop();
       scheduler.stop();
       await network.stop();

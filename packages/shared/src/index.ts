@@ -515,6 +515,21 @@ export interface UpdateServerRequest {
   diskLimitMb?: number;
 }
 
+/** A newer srvMC on GitHub, and how far the app is with installing it. */
+export interface UpdateState {
+  current: string;
+  latest?: string;
+  available: boolean;
+  /** The release page, with what changed. */
+  url?: string;
+  /** Only the desktop app installs updates itself; elsewhere the panel links to the release. */
+  canInstall: boolean;
+  phase: 'idle' | 'downloading' | 'installing' | 'error';
+  pct?: number | null;
+  error?: string;
+  checkedAt?: number;
+}
+
 export interface SystemInfo {
   platform: string;
   cpus: number;

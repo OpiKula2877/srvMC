@@ -7,6 +7,7 @@ import { useLive } from '../live.ts';
 import { href, type Route } from '../router.ts';
 import { Icon } from './Icon.tsx';
 import { ConfirmDialog } from './Overlays.tsx';
+import { UpdateButton } from './UpdateButton.tsx';
 import { t } from '@srvmc/shared';
 
 export function Sidebar({ route, system }: { route: Route; system: SystemInfo | null }) {
@@ -86,6 +87,7 @@ export function Sidebar({ route, system }: { route: Route; system: SystemInfo | 
       </div>
       {auth?.user && (
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {owner && <UpdateButton />}
           {owner && (
             <a className={`side-link${route.page === 'users' ? ' active' : ''}`} href={href({ page: 'users' })}>
               <Icon name="users" size={16} />
