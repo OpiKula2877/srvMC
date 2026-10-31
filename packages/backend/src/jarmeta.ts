@@ -10,6 +10,8 @@ export interface JarMeta {
   version?: string;
   /** Declared as client-side only (Fabric/Quilt "environment": "client"). */
   clientOnly?: boolean;
+  /** Declared as server-side only (Fabric "server", Quilt "dedicated_server"). */
+  serverOnly?: boolean;
 }
 
 const WANTED = new Set(['plugin.yml', 'paper-plugin.yml', 'fabric.mod.json', 'quilt.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml']);
@@ -65,10 +67,10 @@ export function describeJar(entries: Map<string, string>): JarMeta {
     try {
       if (quilt) {
         const q = JSON.parse(quilt) as { quilt_loader?: { version?: string; metadata?: { name?: string } }; minecraft?: { environment?: string } };
-        return { kind: 'mod', loaders: ['quilt'], name: q.quilt_loader?.metadata?.name, version: placeholder(q.quilt_loader?.version), clientOnly: q.minecraft?.environment === 'client' };
+        return { kind: 'mod', loaders: ['quilt'], name: q.quilt_loader?.metadata?.name, version: placeholder(q.quilt_loader?.version), clientOnly: q.minecraft?.environment === 'client', serverOnly: q.minecraft?.environment === 'dedicated_server' };
       }
       const f = JSON.parse(fabric!) as { name?: string; id?: string; version?: string; environment?: string };
-      return { kind: 'mod', loaders: ['fabric', 'quilt'], name: f.name ?? f.id, version: placeholder(f.version), clientOnly: f.environment === 'client' };
+      return { kind: 'mod', loaders: ['fabric', 'quilt'], name: f.name ?? f.id, version: placeholder(f.version), clientOnly: f.environment === 'client', serverOnly: f.environment === 'server' };
     } catch {
       return { kind: 'mod', loaders: quilt ? ['quilt'] : ['fabric', 'quilt'] };
     }

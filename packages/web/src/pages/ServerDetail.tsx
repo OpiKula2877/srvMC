@@ -23,6 +23,7 @@ import { ModsTab } from './tabs/ModsTab.tsx';
 import { NetworkTab } from './tabs/NetworkTab.tsx';
 import { ScheduleTab } from './tabs/ScheduleTab.tsx';
 import { WorldsTab } from './tabs/WorldsTab.tsx';
+import { PlayButton } from './PlayButton.tsx';
 import { locale, t } from '@srvmc/shared';
 
 const TIMEZONES = (() => {
@@ -449,6 +450,7 @@ export function ServerDetail({ id, tab, file, system }: { id: string; tab: strin
           <AddressBox server={server} />
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {can(auth, 'manage') && s !== 'error' && !server.install && <PlayButton server={server} />}
           {(s === 'stopped' || s === 'crashed') && (
             <>
               <button type="button" className="btn primary" disabled={busy} onClick={() => act('start')}>
@@ -487,6 +489,16 @@ export function ServerDetail({ id, tab, file, system }: { id: string; tab: strin
           )}
         </div>
       </header>
+
+      {server.play && (
+        <div className="card tight stack" style={{ gap: 8 }} aria-live="polite">
+          <div className="kv" style={{ fontSize: 13 }}>
+            <span style={{ color: 'var(--text-2)' }}>{server.play.text}</span>
+            <span>{server.play.pct != null ? `${server.play.pct} %` : ''}</span>
+          </div>
+          <Progress pct={server.play.pct} />
+        </div>
+      )}
 
       {server.install && (
         <div className="card tight stack" style={{ gap: 8 }} aria-live="polite">

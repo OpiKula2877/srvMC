@@ -1,4 +1,8 @@
 import {
+  type PlayLauncher,
+  type PlayResult,
+  type PlaySettings,
+  type PlayState,
   CSRF_HEADER,
   type AddPlayerRequest,
   type AddonId,
@@ -207,6 +211,10 @@ export const api = {
   deleteUser: (id: string) => request<void>('DELETE', `/api/users/${id}`),
   setLanguage: (lang: Lang) => request<{ lang: Lang }>('PUT', '/api/panel/language', { lang }),
   canRestart: () => request<{ available: boolean }>('GET', '/api/panel/restart'),
+  playState: () => request<PlayState>('GET', '/api/play'),
+  setPlaySettings: (patch: Partial<PlaySettings>) => request<PlaySettings>('PUT', '/api/panel/play', patch),
+  play: (id: string, launcher?: PlayLauncher) => request<PlayResult>('POST', `/api/servers/${id}/play`, launcher ? { launcher } : {}),
+  setPlayLauncher: (id: string, launcher: PlayLauncher) => request<ServerInfo>('PUT', `/api/servers/${id}/play/launcher`, { launcher }),
   restartApp: () => request<void>('POST', '/api/panel/restart'),
   setLan: (enabled: boolean) => request<AuthInfo & { restartNeeded: boolean }>('PUT', '/api/panel/lan', { enabled }),
 

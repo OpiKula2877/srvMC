@@ -104,6 +104,8 @@ export class ServerInstance extends EventEmitter {
   /** Set while srvMC prepares a start (Java check, guards) before the process exists. */
   launching = false;
   task?: TaskProgress;
+  /** The Play button is getting the game ready. */
+  play?: InstallProgress;
   pregen: PregenStatus = { installed: false, state: 'idle', pct: 0, chunks: 0 };
   readonly log: LogLine[] = [];
   readonly metrics: MetricPoint[] = [];
@@ -150,6 +152,11 @@ export class ServerInstance extends EventEmitter {
 
   setTask(task: TaskProgress | undefined): void {
     this.task = task;
+    this.emit('status');
+  }
+
+  setPlay(play: InstallProgress | undefined): void {
+    this.play = play;
     this.emit('status');
   }
 

@@ -28,6 +28,12 @@ const PATHS = {
   download: <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  game: (
+    <>
+      <path d="M6 8h12a4 4 0 0 1 4 4v2a4 4 0 0 1-7 2.6L14 16h-4l-1 .6A4 4 0 0 1 2 14v-2a4 4 0 0 1 4-4z" />
+      <path d="M7 11v3M5.5 12.5h3M16 12h.01M18 13.5h.01" />
+    </>
+  ),
   bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7z" />,
   users: (
     <>

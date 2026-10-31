@@ -21,7 +21,7 @@ export interface DownloadSpec {
 
 export type ProgressFn = (done: number, total: number | null) => void;
 
-type HashAlgo = 'sha1' | 'sha256' | 'md5';
+type HashAlgo = 'sha1' | 'sha256' | 'sha512' | 'md5';
 
 function hashOf(spec: DownloadSpec): { algo: HashAlgo; value: string } | null {
   if (spec.sha256) return { algo: 'sha256', value: spec.sha256.toLowerCase() };

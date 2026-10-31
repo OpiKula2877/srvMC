@@ -25,6 +25,7 @@ The installer is not signed. When Windows SmartScreen asks, click **More info â†
 - Downloads that a mod author allows only on their website: srvMC opens the page and picks the file up from your Downloads folder
 - Paid and unpaid accounts on every Java server, vanilla too: players type `/register`, `/login`, `/changepassword` and wait in an empty dimension until they are in; `/autologin on` lets a paid account skip the password
 - Datapacks for any Java world
+- Play: one button starts Minecraft with the server's version, loader and mods, with the server already in the multiplayer list. srvMC can start the game itself (with an unpaid name for now) or hand it to the Minecraft Launcher, SKlauncher, Prism Launcher, Modrinth App, CurseForge or ATLauncher. CurseForge and Modrinth modpacks open in their own launcher. The button shows only on the computer srvMC runs on
 - Worlds and backups: upload, download, restore, automatic backups
 - Logs and a file manager
 - Graphs of CPU, RAM, players and TPS

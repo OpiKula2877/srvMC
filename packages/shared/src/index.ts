@@ -141,6 +141,8 @@ export interface ServerConfig {
   srvmcLogin?: boolean;
   /** With srvMC Login the Minecraft server listens here on 127.0.0.1; srvMC's proxy has the public port. */
   loginBackendPort?: number;
+  /** Where the Play button starts the game for this server; unset follows the app's default. */
+  playLauncher?: PlayLauncher;
   /** Velocity: the servers behind this proxy, in the order players are sent to them. */
   proxy?: { servers: { id: string; alias: string }[] };
   /** A backend: the Velocity server it sits behind. */
@@ -412,6 +414,48 @@ export interface ServerInfo extends ServerConfig {
   notice?: { text: string; link?: string };
   /** A Discord webhook is saved (the URL itself never leaves the core). */
   discordSet?: boolean;
+  /** The Play button is getting the game ready (client files, loader, launcher). */
+  play?: InstallProgress;
+}
+
+// ---- Play: start the game client for a server ----
+
+/** "auto" picks the pack's own launcher (CurseForge, Modrinth App) when installed, otherwise srvMC. */
+export type PlayLauncher = 'auto' | 'srvmc' | 'official' | 'sklauncher' | 'prism' | 'modrinth' | 'curseforge' | 'atlauncher' | 'folder';
+
+export interface PlayLauncherInfo {
+  id: Exclude<PlayLauncher, 'auto'>;
+  name: string;
+  /** Found on this computer (srvMC itself and the folder are always there). */
+  installed: boolean;
+  /** Where srvMC found it, or the path the user set. */
+  path?: string;
+}
+
+export interface PlaySettings {
+  /** The app-wide default; a server can override it. */
+  launcher: PlayLauncher;
+  /** The name for games srvMC starts itself (an unpaid, offline account). */
+  playerName: string;
+  /** Memory for the game, in MB. */
+  ramMb: number;
+  /** Launcher programs the user pointed srvMC to, when it cannot find them itself. */
+  paths: Partial<Record<Exclude<PlayLauncher, 'auto' | 'srvmc' | 'folder'>, string>>;
+}
+
+export interface PlayState {
+  /** False when the panel is open on another device: the game can only start on this computer. */
+  available: boolean;
+  settings: PlaySettings;
+  launchers: PlayLauncherInfo[];
+}
+
+export interface PlayResult {
+  launcher: Exclude<PlayLauncher, 'auto'>;
+  /** What happened and what the player does next, e.g. "Import the file in ATLauncher". */
+  message: string;
+  /** A file srvMC made for the launcher to import. */
+  file?: string;
 }
 
 export type LogLevel = 'info' | 'warn' | 'error' | 'cmd' | 'system';

@@ -111,6 +111,7 @@ export class ServerManager extends EventEmitter {
       startedAt: inst.startedAt,
       install: inst.install,
       task: inst.task,
+      play: inst.play,
       pregen: inst.pregen,
       lastError: inst.lastError,
       dir: inst.dir,

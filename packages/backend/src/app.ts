@@ -29,6 +29,8 @@ import { registerModRoutes } from './routes/mods.ts';
 import { registerMonitorRoutes } from './routes/monitor.ts';
 import { registerNetworkRoutes } from './routes/network.ts';
 import { registerWorldRoutes } from './routes/worlds.ts';
+import { registerPlayRoutes } from './routes/play.ts';
+import { PlayService } from './play/service.ts';
 import { Scheduler } from './scheduler.ts';
 import type { SecretBox } from './secrets.ts';
 import { ServerStore } from './store.ts';
@@ -285,6 +287,8 @@ export async function startBackend(opts: BackendOptions = {}): Promise<Backend> 
   const addons = new AddonService(manager, paths);
   const proxy = new ProxyService(manager, paths);
   const login = new LoginService(manager);
+  const play = new PlayService(manager, paths);
+  await play.load();
   manager.on('deleted', (id: string) => {
     void users.forgetServer(id);
     void proxy.forget(id);
@@ -296,6 +300,7 @@ export async function startBackend(opts: BackendOptions = {}): Promise<Backend> 
   registerMonitorRoutes(app, manager, history, scheduler);
   registerNetworkRoutes(app, network);
   registerExtraRoutes(app, { discord, stats, addons, proxy, login });
+  registerPlayRoutes(app, manager, play, (req) => isLoopback(req.socket.remoteAddress));
   registerUserRoutes(app, users, () => port, (req) => req.principal);
   app.get('/api/auth/language', () => ({ lang: getLang() }));
   app.put<{ Body: { lang: Lang } }>(
