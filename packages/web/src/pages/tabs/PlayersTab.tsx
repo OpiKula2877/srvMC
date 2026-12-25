@@ -179,7 +179,7 @@ export function PlayersTab({ server }: { server: ServerInfo }) {
                   <tr key={p.name}>
                     <td>
                       <span className="who">
-                        <span className="head" style={{ background: kind === 'ips' ? '#4a525c' : nameColor(p.name) }} aria-hidden="true">
+                        <span className="head" style={{ ['--c' as string]: kind === 'ips' ? 'var(--muted)' : nameColor(p.name) }} aria-hidden="true">
                           {kind === 'ips' ? '#' : p.name.charAt(0).toUpperCase()}
                         </span>
                         <span style={{ minWidth: 0 }}>
@@ -220,7 +220,7 @@ export function PlayersTab({ server }: { server: ServerInfo }) {
           {server.players.length === 0 && <span className="muted small">{running ? t('Nobody is playing.') : t('The server is not running.')}</span>}
           {server.players.map((p) => (
             <div key={p} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="head" style={{ background: nameColor(p), width: 34, height: 34 }} aria-hidden="true">
+              <span className="head" style={{ ['--c' as string]: nameColor(p) }} aria-hidden="true">
                 {p.charAt(0).toUpperCase()}
               </span>
               <span style={{ flex: 1, fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{p}</span>

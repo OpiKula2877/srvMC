@@ -210,7 +210,7 @@ function Result({
       ) : hit.installable ? (
         <button
           type="button"
-          className="btn primary"
+          className="btn"
           style={{ minWidth: 132 }}
           disabled={busy}
           onClick={onInstall}
@@ -811,7 +811,7 @@ export function ModsTab({ server }: { server: ServerInfo }) {
             {updates > 1 && (
               <button
                 type="button"
-                className="btn primary"
+                className="btn"
                 disabled={busy || running}
                 onClick={() =>
                   void act(

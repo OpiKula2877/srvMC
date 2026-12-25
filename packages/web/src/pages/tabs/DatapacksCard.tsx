@@ -62,7 +62,7 @@ export function DatapacksCard({ server }: { server: ServerInfo }) {
           <span className="muted small">{t('For the active world. Works on every Java server, vanilla too.')}</span>
         </div>
         <input ref={fileRef} type="file" accept=".zip,application/zip" hidden onChange={(e) => void uploadFile(e.target.files?.[0])} />
-        <button type="button" className="btn sm primary" style={{ minHeight: 40 }} disabled={!!upload || busy} onClick={() => fileRef.current?.click()}>
+        <button type="button" className="btn sm" style={{ minHeight: 40 }} disabled={!!upload || busy} onClick={() => fileRef.current?.click()}>
           <Icon name="plus" size={15} />
           {t('Add datapack')}
         </button>

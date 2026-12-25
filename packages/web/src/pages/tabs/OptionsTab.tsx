@@ -600,11 +600,9 @@ export function OptionsTab({ server }: { server: ServerInfo }) {
                 <h3
                   className="muted"
                   style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: "uppercase",
-                    letterSpacing: ".06em",
-                    margin: "8px 0 2px",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    margin: "12px 0 4px",
                   }}
                 >
                   {t(g.label)}
@@ -637,11 +635,9 @@ export function OptionsTab({ server }: { server: ServerInfo }) {
               <h3
                 className="muted"
                 style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: "uppercase",
-                  letterSpacing: ".06em",
-                  margin: "8px 0 2px",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  margin: "12px 0 4px",
                 }}
               >
                 {t('Other')}

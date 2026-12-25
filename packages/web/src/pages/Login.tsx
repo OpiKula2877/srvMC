@@ -28,7 +28,7 @@ export function Login() {
       <form className="card stack" style={{ width: '100%', maxWidth: 380, gap: 16, padding: 28 }} onSubmit={submit} aria-labelledby="login-title">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <img src="/brand.png" width={40} height={40} alt="" />
-          <h1 id="login-title" style={{ fontFamily: 'var(--display)', fontSize: 24, fontWeight: 700 }}>
+          <h1 id="login-title" className="h1">
             srvMC
           </h1>
         </div>

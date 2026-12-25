@@ -2,7 +2,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DomainConfig } from '@srvmc/shared';
-import { checkDomain, fullHost, normalizeDomain, recordsFor, type Lookup } from '../src/dnscheck.ts';
+import { checkDomain, domainVerdict, fullHost, normalizeDomain, recordsFor, type Lookup } from '../src/dnscheck.ts';
 import { checkDuckToken, normalizeDuckDomain } from '../src/duckdns.ts';
 import { detectCgnat, isCgnatIp, isIpv4, isPrivateIp } from '../src/netinfo.ts';
 import { claimUrl, playitCall, PlayitApiError, toTunnels, tunnelRequest } from '../src/playit.ts';
@@ -166,7 +166,6 @@ describe('own domain', () => {
     expect(recordsFor(d('duckdns'), ctx)[0]).toEqual({ type: 'CNAME', name: 'survival', value: 'muj-server.duckdns.org' });
     expect(recordsFor(d('duckdns', ''), ctx)[0]).toEqual({ type: 'A', name: '@', value: '203.0.113.42' });
     expect(recordsFor(d('playit'), ctx)).toEqual([
-      { type: 'CNAME', name: 'survival', value: 'x.gl.joinmc.link' },
       { type: 'SRV', name: '_minecraft._tcp.survival', value: '0 5 12345 x.gl.joinmc.link' },
     ]);
     expect(recordsFor(d('playit'), { ...ctx, playit: null })).toEqual([]);
@@ -189,5 +188,21 @@ describe('own domain', () => {
     expect(wrongIp.ok).toBe(false);
     expect(wrongIp.records[0]).toMatchObject({ ok: false, found: '203.0.113.42' });
     expect(wrongIp.message).toMatch(/Not matching yet: A survival/);
+    expect(wrongIp.problem).toBe('dns');
+  });
+
+  it('does not call a domain working while players cannot get through', () => {
+    const dns = { host: 'survival.mojedomena.cz', records: [], ok: true, message: 'DNS checked' };
+    // Right records, but the provider shares the address: the port can never be reached.
+    for (const target of ['ip', 'duckdns'] as const) {
+      expect(domainVerdict(dns, d(target), { cgnat: true, open: null })).toMatchObject({ ok: false, problem: 'cgnat' });
+    }
+    expect(domainVerdict({ ...dns, ok: false, problem: 'dns' }, d('ip'), { cgnat: true, open: null }).problem).toBe('cgnat');
+    expect(domainVerdict(dns, d('ip'), { cgnat: false, open: false })).toMatchObject({ ok: false, problem: 'unreachable' });
+    expect(domainVerdict(dns, d('playit'), { cgnat: true, open: false })).toMatchObject({ ok: false, problem: 'unreachable' });
+    // A tunnel goes around CGNAT.
+    expect(domainVerdict(dns, d('playit'), { cgnat: true, open: true })).toMatchObject({ ok: true, message: expect.stringMatching(/players can join/) });
+    // Not testable (Bedrock): the DNS answer stands.
+    expect(domainVerdict(dns, d('ip'), { cgnat: null, open: null })).toEqual(dns);
   });
 });

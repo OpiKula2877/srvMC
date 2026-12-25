@@ -80,7 +80,7 @@ export function ProxyTab({ server }: { server: ServerInfo }) {
             const on = pos >= 0;
             const running = all[b.id] && all[b.id]!.status !== 'stopped' && all[b.id]!.status !== 'crashed' && all[b.id]!.status !== 'error';
             return (
-              <li key={b.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, background: on ? '#18301f' : 'var(--surface-2)', opacity: b.supported && !b.elsewhere ? 1 : 0.6 }}>
+              <li key={b.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, background: on ? 'var(--pick)' : 'var(--surface-2)', opacity: b.supported && !b.elsewhere ? 1 : 0.6 }}>
                 <input
                   type="checkbox"
                   className="toggle"

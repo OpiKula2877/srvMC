@@ -59,11 +59,11 @@ export function AddonCards({ server }: { server: ServerInfo }) {
             {busy === a.id ? (
               <Spinner size={16} />
             ) : !a.installed ? (
-              <button type="button" className="btn primary sm" disabled={running} title={running ? t('Stop the server first') : undefined} onClick={() => (a.id === 'bluemap' ? setConsent('install') : void run(a.id, () => api.installAddon(server.id, a.id), t('{name}: installed', { name: info.title })))}>
+              <button type="button" className="btn sm" disabled={running} title={running ? t('Stop the server first') : undefined} onClick={() => (a.id === 'bluemap' ? setConsent('install') : void run(a.id, () => api.installAddon(server.id, a.id), t('{name}: installed', { name: info.title })))}>
                 {t('Turn on')}
               </button>
             ) : a.needsConsent ? (
-              <button type="button" className="btn primary sm" onClick={() => setConsent('allow')}>
+              <button type="button" className="btn sm" onClick={() => setConsent('allow')}>
                 {t('Allow')}
               </button>
             ) : a.url && running ? (

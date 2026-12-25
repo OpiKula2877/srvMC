@@ -11,6 +11,8 @@ export interface Option {
 
 interface Props {
   label?: string;
+  /** Name for screen readers when there is no visible label. */
+  ariaLabel?: string;
   value: string | undefined;
   options: Option[];
   onChange: (value: string) => void;
@@ -23,7 +25,7 @@ interface Props {
 }
 
 /** Custom select: keyboard navigation, type-to-search, closes on outside click or Escape. */
-export function Dropdown({ label, value, options, onChange, placeholder, searchable, mono, disabled, loading }: Props) {
+export function Dropdown({ label, ariaLabel, value, options, onChange, placeholder, searchable, mono, disabled, loading }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(-1);
@@ -94,6 +96,7 @@ export function Dropdown({ label, value, options, onChange, placeholder, searcha
         className="dd-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={label ? undefined : ariaLabel}
         aria-labelledby={label ? `${id}-label` : undefined}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}

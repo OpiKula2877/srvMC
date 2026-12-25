@@ -216,7 +216,7 @@ const USERS: PanelUser[] = [
   { id: 'u-nela', name: 'Nela_MC', role: 'starter', servers: ['survival'], createdAt: now - 9 * 24 * HOUR },
 ];
 const AUTH: AuthInfo = { user: ME, authRequired: true, local: false, lan: { enabled: true, addresses: ['http://192.168.1.20:8420'] } };
-const SYSTEM: SystemInfo = { platform: 'win32', cpus: 16, totalMemMb: 32768, freeMemMb: 13900, diskFreeMb: 412_000, dataDir: 'C:\\Users\\OpiKula\\srvMC', javaRuntimes: [17, 21, 25], version: '1.1.0' };
+const SYSTEM: SystemInfo = { platform: 'win32', cpus: 16, totalMemMb: 32768, freeMemMb: 13900, diskFreeMb: 412_000, dataDir: 'C:\\Users\\OpiKula\\srvMC', javaRuntimes: [17, 21, 25], version: '1.1.1' };
 const TARGETS: ContentTarget[] = [{ kind: 'plugin', folder: 'plugins', sources: ['modrinth', 'hangar', 'spigot', 'curseforge'] }];
 const ADDONS: AddonState[] = [
   { id: 'geyser', supported: true, installed: true, port: 19133 },

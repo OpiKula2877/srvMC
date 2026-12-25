@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react';
-import type { SystemInfo } from '@srvmc/shared';
+import { Fragment, useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { can, ROLE_LABEL, useAuth } from '../auth.ts';
-import { gb, mcVersion, statusLook, typeName } from '../format.ts';
+import { statusLook } from '../format.ts';
 import { useLive } from '../live.ts';
 import { href, type Route } from '../router.ts';
+import { tabsFor } from '../tabs.ts';
 import { Icon } from './Icon.tsx';
 import { ConfirmDialog } from './Overlays.tsx';
 import { UpdateButton } from './UpdateButton.tsx';
 import { t } from '@srvmc/shared';
 
-export function Sidebar({ route, system }: { route: Route; system: SystemInfo | null }) {
+export function Sidebar({ route }: { route: Route }) {
   const servers = useLive((s) => s.servers);
   const connected = useLive((s) => s.connected);
   const list = Object.values(servers).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -56,7 +56,7 @@ export function Sidebar({ route, system }: { route: Route; system: SystemInfo | 
     <nav className={`sidebar${open ? ' open' : ''}`} aria-label={t('Servers')}>
       <div className="side-top">
         <a className="brand" href={href({ page: 'overview' })}>
-          <img className="brand-mark" src="/brand.png" width={32} height={32} alt="" />
+          <img className="brand-mark" src="/brand.png" width={28} height={28} alt="" />
           <span className="brand-name">srvMC</span>
         </a>
         <button type="button" className="btn icon menu-btn" aria-label={open ? t('Close menu') : t('Open menu')} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -64,29 +64,36 @@ export function Sidebar({ route, system }: { route: Route; system: SystemInfo | 
         </button>
       </div>
       <div className="side-body">
-      {can(auth, 'admin') && (
-        <a className="btn primary" href={href({ page: 'new' })}>
-          <Icon name="plus" strokeWidth={2.2} />
-          {t('New server')}
-        </a>
-      )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div className="side-label">{t('My servers')}</div>
-        {list.length === 0 && <span className="muted small" style={{ padding: '0 8px' }}>{t('No servers yet')}</span>}
+      <div className="side-list">
+        <div className="side-head">
+          <span className="side-label">{t('My servers')}</span>
+          {can(auth, 'admin') && (
+            <a className="btn ghost icon sm" href={href({ page: 'new' })} aria-label={t('New server')} title={t('New server')}>
+              <Icon name="plus" size={16} />
+            </a>
+          )}
+        </div>
+        {list.length === 0 && <span className="muted small" style={{ padding: '0 10px' }}>{t('No servers yet')}</span>}
         {list.map((s) => (
-          <a key={s.id} className={`side-link${s.id === activeId ? ' active' : ''}`} href={href({ page: 'server', id: s.id, tab: 'konzole' })}>
-            <span className="dot" style={{ background: statusLook(s).dot }} />
-            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          <Fragment key={s.id}>
+            <a className={`side-link${s.id === activeId ? ' active' : ''}`} href={href({ page: 'server', id: s.id, tab: 'konzole' })}>
+              <span className="dot" style={{ background: statusLook(s).dot }} title={statusLook(s).label} />
               <span className="name">{s.name}</span>
-              <span className="muted small">
-                {typeName(s)} · {mcVersion(s)}
-              </span>
-            </span>
-          </a>
+            </a>
+            {route.page === 'server' && s.id === activeId && (
+              <div className="side-sub" role="group" aria-label={t('Server sections')}>
+                {tabsFor(s, auth).map((tab) => (
+                  <a key={tab.id} className={tab.id === route.tab ? 'active' : undefined} aria-current={tab.id === route.tab ? 'page' : undefined} href={href({ page: 'server', id: s.id, tab: tab.id })}>
+                    {tab.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </Fragment>
         ))}
       </div>
       {auth?.user && (
-        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="side-foot">
           {owner && <UpdateButton />}
           {owner && (
             <a className={`side-link${route.page === 'users' ? ' active' : ''}`} href={href({ page: 'users' })}>
@@ -101,12 +108,12 @@ export function Sidebar({ route, system }: { route: Route; system: SystemInfo | 
             </button>
           )}
           {auth.user.id !== 'local' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 2px 0 10px' }}>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{auth.user.name}</span>
                 <span className="muted small">{ROLE_LABEL[auth.user.role]}</span>
               </span>
-              <button type="button" className="btn sm" onClick={() => void api.logout().finally(() => location.reload())}>
+              <button type="button" className="btn ghost sm" onClick={() => void api.logout().finally(() => location.reload())}>
                 {t('Sign out')}
               </button>
             </div>
@@ -123,30 +130,7 @@ export function Sidebar({ route, system }: { route: Route; system: SystemInfo | 
           onConfirm={() => void restart()}
         />
       )}
-      <div className="side-card" style={auth?.user ? { marginTop: 8 } : undefined}>
-        <div className="muted small" style={{ fontWeight: 600 }}>
-          {t('This computer')}
-        </div>
-        {system ? (
-          <>
-            <div className="kv">
-              <span className="muted">RAM</span>
-              <span>{gb(system.totalMemMb)}</span>
-            </div>
-            <div className="kv">
-              <span className="muted">{t('Free space')}</span>
-              <span>{system.diskFreeMb == null ? '–' : gb(system.diskFreeMb)}</span>
-            </div>
-            <div className="kv">
-              <span className="muted">Java</span>
-              <span>{system.javaRuntimes.length ? system.javaRuntimes.join(', ') : t('downloads itself')}</span>
-            </div>
-          </>
-        ) : (
-          <span className="muted">{t('Loading…')}</span>
-        )}
-        {!connected && <span style={{ color: 'var(--amber-text)' }}>{t('Connecting to the core…')}</span>}
-      </div>
+      {!connected && <span className="small" style={{ color: 'var(--amber-text)', padding: '8px 10px 0' }}>{t('Connecting to the core…')}</span>}
       </div>
     </nav>
   );

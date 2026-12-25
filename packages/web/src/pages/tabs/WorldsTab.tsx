@@ -86,7 +86,7 @@ function WorldCard({ world, server, busy, onAction }: { world: WorldInfo; server
   const running = server.status !== 'stopped' && server.status !== 'crashed' && server.status !== 'error';
   const pending = world.folders.length === 0;
   return (
-    <article className="card stack" style={{ gap: 14, borderColor: world.active ? '#2f6b42' : undefined, borderWidth: 2 }}>
+    <article className="card stack" style={{ gap: 14, borderColor: world.active ? 'var(--green)' : undefined }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <div style={{ width: 48, height: 48, borderRadius: 8, background: nameColor(world.name), flex: 'none' }} aria-hidden="true" />
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -183,7 +183,7 @@ function PregenCard({ server }: { server: ServerInfo }) {
           </span>
           <button
             type="button"
-            className="btn primary"
+            className="btn"
             disabled={busy}
             onClick={() =>
               void act(t('Installing failed'), async () => {
@@ -522,7 +522,7 @@ export function WorldsTab({ server }: { server: ServerInfo }) {
                     {t('Make it active')}
                   </label>
                   <input ref={fileRef} type="file" accept={bedrock ? '.mcworld,.zip,application/zip' : '.zip,application/zip'} hidden onChange={(e) => void importFile(e.target.files?.[0])} />
-                  <button type="button" className="btn primary" disabled={!!server.task} onClick={() => fileRef.current?.click()}>
+                  <button type="button" className="btn" disabled={!!server.task} onClick={() => fileRef.current?.click()}>
                     {t('Choose a file')}
                   </button>
                 </div>

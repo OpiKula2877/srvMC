@@ -137,6 +137,8 @@ export interface ServerConfig {
   bluemapPort?: number;
   /** The owner allowed BlueMap's download of the game resources; written into core.conf once BlueMap creates it. */
   bluemapConsent?: boolean;
+  /** Picture behind the server's page: when it was uploaded and the matte colour it fades into. */
+  cover?: { at: number; color: string };
   /** srvMC Login (password login through srvMC's proxy) is on. */
   srvmcLogin?: boolean;
   /** With srvMC Login the Minecraft server listens here on 127.0.0.1; srvMC's proxy has the public port. */
@@ -163,6 +165,24 @@ export interface PlayerStat {
   sessions: number;
   /** Minecraft's own statistics (Java). */
   game?: { playTicks?: number; deaths?: number; mobKills?: number; playerKills?: number; blocksMined?: number; distanceKm?: number };
+}
+
+/** One player on the watched picture. */
+export interface WatchPlayer {
+  uuid: string;
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+}
+
+/** Where the watched player is; player is null while the map does not show them. */
+export interface WatchLive {
+  map: string | null;
+  player: WatchPlayer | null;
+  near: WatchPlayer[];
 }
 
 export type AddonId = 'geyser' | 'bluemap';
@@ -243,6 +263,8 @@ export interface DomainCheck {
   records: { record: DnsRecord; found: string | null; ok: boolean }[];
   /** Players can use the domain already. */
   ok: boolean;
+  /** What stands in the way: the provider's shared address, the DNS records, or nothing answering behind them. */
+  problem?: 'cgnat' | 'dns' | 'unreachable';
   message: string;
 }
 

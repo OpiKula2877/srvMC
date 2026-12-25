@@ -37,7 +37,7 @@ function Tile({ label, value, tone, children }: { label: string; value: string; 
   return (
     <div className="card tight stack" style={{ gap: 6 }}>
       <span className="muted small">{label}</span>
-      <span style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 600, color: tone === 'ok' ? 'var(--green-text)' : tone === 'warn' ? 'var(--amber-text)' : 'var(--text)', wordBreak: 'break-all' }}>{value}</span>
+      <span style={{ fontSize: 20, fontWeight: 600, color: tone === 'ok' ? 'var(--green-text)' : tone === 'warn' ? 'var(--amber-text)' : 'var(--text)', wordBreak: 'break-all' }}>{value}</span>
       {children}
     </div>
   );
@@ -45,7 +45,7 @@ function Tile({ label, value, tone, children }: { label: string; value: string; 
 
 function Method({ title, tag, active, children }: { title: string; tag: string; active?: boolean; children: ReactNode }) {
   return (
-    <article className="card stack" style={{ gap: 12, background: active ? '#18301f' : undefined, borderColor: active ? '#2f6b42' : undefined }}>
+    <article className="card stack" style={{ gap: 12, borderColor: active ? 'var(--green)' : undefined }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
         <h3 style={{ fontSize: 15, fontWeight: 600 }}>{title}</h3>
         <span className="pill" style={active ? { background: 'var(--green-soft)', color: 'var(--green-text)' } : { background: 'var(--raised)', color: 'var(--text-2)' }}>
@@ -55,6 +55,12 @@ function Method({ title, tag, active, children }: { title: string; tag: string; 
       {children}
     </article>
   );
+}
+
+/** Most registrars ask for the parts of an SRV record one by one. */
+function SrvParts({ value }: { value: string }) {
+  const [priority, weight, port, target] = value.split(' ');
+  return <div className="muted small">{t('Priority {priority}, weight {weight}, port {port}, target {target}', { priority: priority!, weight: weight!, port: port!, target: target! })}</div>;
 }
 
 function Steps({ items }: { items: ReactNode[] }) {
@@ -134,6 +140,28 @@ export function NetworkTab({ server }: { server: ServerInfo }) {
   const withPort = (host: string) => (java && port === 25565 ? host : `${host}:${port}`);
   const playit = net.playit;
   const tunnel = srv.playit;
+  const shared = !!net.cgnat && target !== 'playit';
+  // The next step towards a playit.gg tunnel; offered on its card and in the domain section.
+  const playitStep =
+    playit.status === 'off' ? (
+      <button type="button" className="btn primary" disabled={!!busy} onClick={() => void run('playit', () => api.connectPlayit(), (p) => setNet({ ...net, playit: p }))}>
+        {t('Connect a playit.gg account')}
+      </button>
+    ) : playit.status === 'claiming' && playit.claimUrl ? (
+      <>
+        <a className="btn primary" href={playit.claimUrl} target="_blank" rel="noreferrer">
+          {t('Open playit.gg and approve')}
+        </a>
+        <span className="muted small" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Spinner size={14} /> {t('Waiting for approval')}
+        </span>
+      </>
+    ) : (playit.status === 'starting' || playit.status === 'running') && !tunnel && java ? (
+      <button type="button" className="btn primary" disabled={!!busy} onClick={() => void run('tunnel', () => api.createTunnel(server.id), setSrv, t('Tunnel created'))}>
+        {busy === 'tunnel' ? <Spinner size={14} /> : null}
+        {t('Create a tunnel for this server')}
+      </button>
+    ) : null;
   const portTone = check ? (check.open ? 'ok' : 'warn') : undefined;
 
   return (
@@ -173,21 +201,7 @@ export function NetworkTab({ server }: { server: ServerInfo }) {
           </Method>
 
           <Method title={t('Free with playit.gg')} tag={tunnel && !tunnel.pending ? t('active') : net.cgnat ? t('recommended') : t('no router')} active={!!tunnel && !tunnel.pending && playit.status === 'running'}>
-            {playit.status === 'off' && (
-              <button type="button" className="btn primary" disabled={!!busy} onClick={() => void run('playit', () => api.connectPlayit(), (p) => setNet({ ...net, playit: p }))}>
-                {t('Connect a playit.gg account')}
-              </button>
-            )}
-            {playit.status === 'claiming' && playit.claimUrl && (
-              <>
-                <a className="btn primary" href={playit.claimUrl} target="_blank" rel="noreferrer">
-                  {t('Open playit.gg and approve')}
-                </a>
-                <span className="muted small" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <Spinner size={14} /> {t('Waiting for approval')}
-                </span>
-              </>
-            )}
+            {playitStep}
             {playit.status === 'error' && <div className="banner error">{playit.error}</div>}
             {(playit.status === 'starting' || playit.status === 'running') &&
               (tunnel ? (
@@ -202,12 +216,7 @@ export function NetworkTab({ server }: { server: ServerInfo }) {
                 <span className="muted small">{t('For Hytale, create a UDP tunnel to port {port} on playit.gg by hand.', { port })}</span>
               ) : !java ? (
                 <span className="muted small">{t('playit.gg does not support the new Bedrock (NetherNet) yet.')}</span>
-              ) : (
-                <button type="button" className="btn primary" disabled={!!busy} onClick={() => void run('tunnel', () => api.createTunnel(server.id), setSrv, t('Tunnel created'))}>
-                  {busy === 'tunnel' ? <Spinner size={14} /> : null}
-                  {t('Create a tunnel for this server')}
-                </button>
-              ))}
+              ) : null)}
             {playit.status === 'starting' && !tunnel && <span className="muted small">{t('Starting the playit program…')}</span>}
             {tunnel?.disabled && <div className="banner error">{tunnel.disabled}</div>}
             {playit.status !== 'off' && (
@@ -375,10 +384,33 @@ export function NetworkTab({ server }: { server: ServerInfo }) {
               </button>
             </form>
 
+            {shared && (
+              <div className="banner error stack" style={{ gap: 10 }}>
+                {t('Your provider shares the public IP with others (CGNAT). A domain that points to it cannot work – use a playit.gg tunnel.')}
+                {srv.domain && java && (
+                  <button
+                    type="button"
+                    className="btn sm"
+                    style={{ alignSelf: 'flex-start' }}
+                    disabled={!!busy}
+                    onClick={() => {
+                      setDomainCheck(null);
+                      void run('domain', () => api.setDomain(server.id, { ...srv.domain!, target: 'playit' }), setSrv, t('Domain saved'));
+                    }}
+                  >
+                    {t('Switch to playit.gg')}
+                  </button>
+                )}
+              </div>
+            )}
+
             {srv.domain ? (
               <>
                 {srv.records.length === 0 ? (
-                  <div className="banner info">{srv.domain.target === 'playit' ? t('Create a playit.gg tunnel for this server first.') : t('Set up DuckDNS first.')}</div>
+                  <div className="banner info stack" style={{ gap: 10, alignItems: 'flex-start' }}>
+                    {srv.domain.target === 'playit' ? t('Create a playit.gg tunnel for this server first.') : t('Set up DuckDNS first.')}
+                    {srv.domain.target === 'playit' && playitStep}
+                  </div>
                 ) : (
                   <>
                     <span className="label">{t('Records to add at your registrar')}</span>
@@ -401,6 +433,7 @@ export function NetworkTab({ server }: { server: ServerInfo }) {
                                 <td className="mono">{r.name}</td>
                                 <td className="mono" style={{ wordBreak: 'break-all' }}>
                                   {r.value}
+                                  {r.type === 'SRV' && <SrvParts value={r.value} />}
                                   {live && !live.ok && <div style={{ color: 'var(--amber-text)', fontSize: 12 }}>{t('now: {value}', { value: live.found ?? t('not found') })}</div>}
                                 </td>
                                 <td style={{ width: 48 }}>
@@ -423,6 +456,7 @@ export function NetworkTab({ server }: { server: ServerInfo }) {
                       </table>
                     </div>
                     <span className="muted small">{java ? t('The SRV record allows an address without a port.') : t('{game} does not read SRV records – players also enter port {port}.', { game: hytale ? 'Hytale' : 'Bedrock', port })}</span>
+                    {srv.records.some((r) => r.type !== 'SRV') && <span className="muted small">{t('On Cloudflare, switch the record to "DNS only" (grey cloud). Its proxy does not let Minecraft through.')}</span>}
                   </>
                 )}
                 {domainCheck && <div className={`banner ${domainCheck.ok ? 'ok' : 'error'}`}>{domainCheck.message}</div>}

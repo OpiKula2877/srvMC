@@ -39,7 +39,10 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     title: 'srvMC',
-    backgroundColor: '#0F1215',
+    backgroundColor: '#131217',
+    // The panel draws the bar at the top (see TitleBar.tsx); Windows only lays its three buttons over it.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#00000000', symbolColor: '#cbc8d2', height: 36 },
     autoHideMenuBar: true,
     show: false,
     icon: appIcon(),

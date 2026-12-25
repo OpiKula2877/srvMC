@@ -180,7 +180,7 @@ export function RamPicker({ id, label, valueMb, maxMb, onChange }: { id: string;
 export function StatusPill({ server }: { server: ServerInfo }) {
   const look = statusLook(server);
   return (
-    <span className="pill" style={{ background: look.bg, color: look.fg }}>
+    <span className="status" style={{ color: look.fg }}>
       <span className="dot" style={{ background: look.dot }} />
       {look.label}
     </span>

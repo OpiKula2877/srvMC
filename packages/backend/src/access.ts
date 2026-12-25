@@ -39,9 +39,9 @@ export function need(method: string, rawUrl: string): Need | null {
   const first = rest.split('/')[0]!;
   if (!rest) return { cap: get ? 'view' : method === 'DELETE' ? 'admin' : 'manage', serverId };
   if (get) {
-    // Files and downloads expose everything on the server; logs and players are for moderators.
+    // Files and downloads expose everything on the server; logs, players and watching them are for moderators.
     if (first === 'files' || /\/download$/.test(rest)) return { cap: 'manage', serverId };
-    if (first === 'log' || first === 'logs' || first === 'players' || first === 'stats') return { cap: 'console', serverId };
+    if (first === 'log' || first === 'logs' || first === 'players' || first === 'stats' || first === 'watch') return { cap: 'console', serverId };
     return { cap: 'view', serverId };
   }
   if (POWER.has(rest)) return { cap: 'power', serverId };

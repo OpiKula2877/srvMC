@@ -4,14 +4,12 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/600.css';
-import '@fontsource/space-grotesk/700.css';
 import '@fontsource/vt323/400.css';
 import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isLang, setLang } from '@srvmc/shared';
+import { setUpDesktop } from './desktop.ts';
 import { startLive } from './live.ts';
 
 // The language comes first: the pages read it while they load (their labels are translated then).
@@ -27,6 +25,7 @@ void (async () => {
   }
   document.documentElement.lang = (await import('@srvmc/shared')).getLang();
   const { App } = await import('./App.tsx');
+  setUpDesktop();
   startLive();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

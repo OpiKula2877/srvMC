@@ -49,9 +49,8 @@ export function recordsFor(d: DomainConfig, ctx: RecordContext): DnsRecord[] {
     return out;
   }
   if (!ctx.playit) return [];
-  const out: DnsRecord[] = srv(ctx.playit.port, ctx.playit.host);
-  if (d.sub) out.unshift({ type: 'CNAME', name, value: ctx.playit.host });
-  return out;
+  // Java looks up the SRV record first and connects where it points, so no A or CNAME is needed.
+  return srv(ctx.playit.port, ctx.playit.host);
 }
 
 const trimDot = (s: string) => s.replace(/\.$/, '').toLowerCase();
@@ -103,10 +102,34 @@ export async function checkDomain(d: DomainConfig, expected: DnsRecord[], lookup
     host,
     records: results,
     ok,
+    ...(!ok && { problem: 'dns' as const }),
     message: ok
       ? t('DNS checked – {host} points to your server.', { host })
       : results.length === 0
         ? t('Set up the domain target first (DuckDNS or a playit.gg tunnel).')
         : t('Not matching yet: {list}. DNS changes take 5 to 60 minutes.', { list: missing.join(', ') }),
+  };
+}
+
+/**
+ * Correct records are only half of it: players must also get through to the server. Adds that to a
+ * DNS result. `open` is what an outside service saw at the domain, null when it could not be tested.
+ */
+export function domainVerdict(dns: DomainCheck, d: DomainConfig, net: { cgnat: boolean | null; open: boolean | null }): DomainCheck {
+  const { host } = dns;
+  // Behind a shared address no record can help, so this comes before anything about DNS.
+  if (d.target !== 'playit' && net.cgnat) {
+    return { ...dns, ok: false, problem: 'cgnat', message: t('{host} cannot work this way: your provider shares the public IP with others (CGNAT), so players never reach this computer. Point the domain to a playit.gg tunnel.', { host }) };
+  }
+  if (!dns.ok || net.open === null) return dns;
+  if (net.open) return { ...dns, message: t('{host} works – players can join from the internet.', { host }) };
+  return {
+    ...dns,
+    ok: false,
+    problem: 'unreachable',
+    message:
+      d.target === 'playit'
+        ? t('The DNS records are right, but the playit.gg tunnel does not answer. Check above that playit.gg is connected.')
+        : t('The DNS records are right, but the port is closed from the internet. Open it on the router, or use playit.gg.'),
   };
 }

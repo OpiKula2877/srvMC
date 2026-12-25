@@ -33,6 +33,8 @@ The installer is not signed. When Windows SmartScreen asks, click **More info â†
 - RAM and disk limits
 - Network: UPnP, playit.gg, DuckDNS, your own domain
 - Java â†” Bedrock crossplay (Geyser), BlueMap, Velocity proxy
+- Watch players in third person on the 3D map (locked camera, moderators and up)
+- A picture for each server that colours its page
 - Discord notifications, player statistics
 - Several panel users with roles
 - The panel works on a phone too, and you can install it as an app

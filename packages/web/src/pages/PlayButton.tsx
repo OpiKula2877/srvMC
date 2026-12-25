@@ -77,13 +77,13 @@ export function PlayButton({ server }: { server: ServerInfo }) {
 
   return (
     <div className="menu-wrap" ref={ref} style={{ display: 'flex' }}>
-      <button type="button" className="btn primary" style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }} disabled={preparing} onClick={() => void play()}>
+      <button type="button" className={server.status === 'running' ? 'btn primary' : 'btn'} style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }} disabled={preparing} onClick={() => void play()}>
         <Icon name="game" size={18} />
         {preparing ? t('Preparing the game…') : t('Play')}
       </button>
       <button
         type="button"
-        className="btn primary icon"
+        className={server.status === 'running' ? 'btn primary icon' : 'btn icon'}
         style={{ width: 38, borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderLeft: '1px solid rgba(0,0,0,.25)' }}
         aria-label={t('Choose where the game starts')}
         aria-haspopup="menu"

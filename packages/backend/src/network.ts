@@ -3,7 +3,7 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { bedrockUdpRange, editionOf, portProtocol, type DomainCheck, type DomainConfig, type DuckDnsState, type NetworkOverview, type PlayitState, type PlayitTunnel, type PortCheck, type ServerConfig, type ServerNetwork } from '@srvmc/shared';
-import { checkDomain, normalizeDomain, recordsFor } from './dnscheck.ts';
+import { checkDomain, domainVerdict, normalizeDomain, recordsFor } from './dnscheck.ts';
 import { checkDuckToken, normalizeDuckDomain, updateDuckDns } from './duckdns.ts';
 import type { ServerInstance } from './instance.ts';
 import type { ServerManager } from './manager.ts';
@@ -242,8 +242,14 @@ export class NetworkService {
     if (edition !== 'java') throw new UserError(edition === 'hytale' ? t('Checking the port of a Hytale server (QUIC) from outside is not possible yet.') : t('Checking the port of the new Bedrock (NetherNet) from outside is not possible yet.'));
     const ip = await publicIp();
     if (!ip) throw new UserError(t('Could not find the public IP. Are you connected to the internet?'));
-    if (inst.status === 'starting' || inst.status === 'stopping' || inst.launching) throw new UserError(t('Wait until the server has started or stopped.'));
     const address = `${ip}:${inst.cfg.port}`;
+    return { address, open: await this.reachable(inst, address), checkedAt: Date.now() };
+  }
+
+  /** Pings the address from the internet, with a stand-in on the port when the server is off. */
+  private async reachable(inst: ServerInstance, address: string): Promise<boolean> {
+    const id = inst.cfg.id;
+    if (inst.status === 'starting' || inst.status === 'stopping' || inst.launching) throw new UserError(t('Wait until the server has started or stopped.'));
     const needProbe = !inst.running && !inst.sleeping;
     if (needProbe) {
       const probe = new WakeListener({
@@ -260,7 +266,7 @@ export class NetworkService {
       this.probes.set(id, probe);
     }
     try {
-      return { address, open: await checkFromInternet(address), checkedAt: Date.now() };
+      return await checkFromInternet(address);
     } catch {
       throw new UserError(t('The port check service is not answering. Try again in a moment.'));
     } finally {
@@ -407,6 +413,10 @@ export class NetworkService {
   async checkDomain(id: string): Promise<DomainCheck> {
     const net = await this.serverNetwork(id);
     if (!net.domain) throw new UserError(t('Enter a domain first.'));
-    return checkDomain(net.domain, net.records);
+    const [dns, pub] = await Promise.all([checkDomain(net.domain, net.records), publicIp(), this.gatewayCached()]);
+    const cgnat = detectCgnat(this.routerIp, pub);
+    // Only a Java server can be pinged from outside, and only when the records lead to it.
+    const test = dns.ok && net.edition === 'java' && (net.domain.target === 'playit' || !cgnat);
+    return domainVerdict(dns, net.domain, { cgnat, open: test ? await this.reachable(this.manager.get(id), dns.host) : null });
   }
 }

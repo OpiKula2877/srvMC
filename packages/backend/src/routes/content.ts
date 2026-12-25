@@ -54,6 +54,11 @@ function attachment(reply: FastifyReply, name: string, size?: number): void {
   if (size !== undefined) reply.header('content-length', size);
 }
 
+function coverColor(value: string | undefined): string {
+  if (!value || !/^#[0-9a-f]{6}$/i.test(value)) throw new UserError(t('The colour is not valid.'));
+  return value.toLowerCase();
+}
+
 function notWhileRunning(inst: ServerInstance, what: string): void {
   if (inst.running) throw new UserError(t('Stop the server first – {what} while it runs could damage the world.', { what }));
 }
@@ -158,6 +163,39 @@ export function registerContentRoutes(app: FastifyInstance, manager: ServerManag
   });
   app.delete<{ Params: { id: string } }>('/api/servers/:id/icon', async (req, reply) => {
     await rm(path.join(inst(req.params.id).dir, 'server-icon.png'), { force: true });
+    reply.code(204);
+  });
+
+  // Picture behind the server's page
+  const coverFile = (id: string) => path.join(inst(id).dir, 'srvmc-cover.jpg');
+  app.get<{ Params: { id: string } }>('/api/servers/:id/cover', async (req, reply) => {
+    const buf = await readFile(coverFile(req.params.id)).catch(() => null);
+    if (!buf) return reply.code(404).send({ error: t('The server has no picture.') });
+    // The address carries the upload time, so it can be kept.
+    reply.header('content-type', 'image/jpeg').header('x-content-type-options', 'nosniff').header('cache-control', 'private, max-age=604800');
+    return buf;
+  });
+  app.put<{ Params: { id: string }; Querystring: { color?: string }; Body: Buffer }>('/api/servers/:id/cover', async (req, reply) => {
+    const color = coverColor(req.query.color);
+    if (!Buffer.isBuffer(req.body) || req.body.length < 4 || req.body.readUIntBE(0, 3) !== 0xffd8ff) throw new UserError(t('Send a JPEG image.'));
+    await writeFile(coverFile(req.params.id), req.body);
+    await manager.saveConfig(req.params.id, (cfg) => {
+      cfg.cover = { at: Date.now(), color };
+    });
+    reply.code(204);
+  });
+  app.put<{ Params: { id: string }; Querystring: { color?: string } }>('/api/servers/:id/cover/color', async (req, reply) => {
+    const color = coverColor(req.query.color);
+    await manager.saveConfig(req.params.id, (cfg) => {
+      if (cfg.cover) cfg.cover.color = color;
+    });
+    reply.code(204);
+  });
+  app.delete<{ Params: { id: string } }>('/api/servers/:id/cover', async (req, reply) => {
+    await rm(coverFile(req.params.id), { force: true });
+    await manager.saveConfig(req.params.id, (cfg) => {
+      cfg.cover = undefined;
+    });
     reply.code(204);
   });
 

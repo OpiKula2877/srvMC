@@ -5,6 +5,9 @@ import { can, refreshAuth, useAuth } from './auth.ts';
 import { Spinner } from './components/Icon.tsx';
 import { ToastProvider } from './components/Overlays.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { TitleBar } from './components/TitleBar.tsx';
+import { coverVars } from './cover.ts';
+import { useLive } from './live.ts';
 import { Login } from './pages/Login.tsx';
 import { NewServer } from './pages/NewServer.tsx';
 import { Overview } from './pages/Overview.tsx';
@@ -17,9 +20,12 @@ export function App() {
   const auth = useAuth();
   const [system, setSystem] = useState<SystemInfo | null>(null);
 
+  // A server with a picture colours the whole window, not only its page.
+  const cover = coverVars(useLive((s) => (route.page === 'server' ? s.servers[route.id] : undefined)));
   const page = route.page === 'server' ? `server/${route.id}` : route.page;
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.querySelector('.main')?.scrollTo(0, 0);
   }, [page]);
 
   useEffect(() => {
@@ -45,6 +51,7 @@ export function App() {
   if (!auth.user) {
     return (
       <ToastProvider>
+        <TitleBar />
         <Login />
       </ToastProvider>
     );
@@ -52,8 +59,9 @@ export function App() {
 
   return (
     <ToastProvider>
-      <div className="app">
-        <Sidebar route={route} system={system} />
+      <div className={`app${cover ? ' matte' : ''}`} style={cover}>
+        <TitleBar />
+        <Sidebar route={route} />
         {route.page === 'overview' && <Overview system={system} />}
         {route.page === 'new' && (can(auth, 'admin') ? <NewServer system={system} /> : <Overview system={system} />)}
         {route.page === 'users' && (can(auth, 'owner') ? <Users /> : <Overview system={system} />)}

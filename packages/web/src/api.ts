@@ -110,6 +110,12 @@ export const api = {
   uploadIcon: (id: string, png: Blob) => rawUpload('PUT', `/api/servers/${id}/icon`, png, 'image/png'),
   deleteIcon: (id: string) => request<void>('DELETE', `/api/servers/${id}/icon`),
 
+  coverUrl: (id: string, at: number) => `/api/servers/${id}/cover?v=${at}`,
+  uploadCover: (id: string, jpeg: Blob, color: string) => rawUpload('PUT', `/api/servers/${id}/cover?color=${encodeURIComponent(color)}`, jpeg, 'image/jpeg'),
+  setCoverColor: (id: string, color: string) => request<void>('PUT', `/api/servers/${id}/cover/color?color=${encodeURIComponent(color)}`),
+  deleteCover: (id: string) => request<void>('DELETE', `/api/servers/${id}/cover`),
+  watchUrl: (id: string) => `/api/servers/${id}/watch/`,
+
   logs: (id: string) => request<LogFileInfo[]>('GET', `/api/servers/${id}/logs`),
   logFile: (id: string, kind: LogFileInfo['kind'], name: string) => request<{ text: string; truncated: boolean }>('GET', `/api/servers/${id}/logs/${kind}/${encodeURIComponent(name)}`),
   deleteLog: (id: string, kind: LogFileInfo['kind'], name: string) => request<void>('DELETE', `/api/servers/${id}/logs/${kind}/${encodeURIComponent(name)}`),

@@ -1,6 +1,6 @@
 {
   "name": "@srvmc/web",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,6 @@
   "dependencies": {
     "@fontsource/inter": "^5.1.0",
     "@fontsource/jetbrains-mono": "^5.1.0",
-    "@fontsource/space-grotesk": "^5.1.0",
     "@fontsource/vt323": "^5.1.0",
     "@srvmc/shared": "*",
     "react": "^18.3.1",

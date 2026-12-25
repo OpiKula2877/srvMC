@@ -53,7 +53,7 @@ app.whenReady().then(async () => {
   const base = `http://127.0.0.1:${server.address().port}/?lang=en`;
   await mkdir(OUT, { recursive: true });
   for (const shot of SHOTS) {
-    const win = new BrowserWindow({ width: shot.width ?? 1440, height: shot.height ?? 900, show: false, useContentSize: true, enableLargerThanScreen: true, backgroundColor: '#0f1215', webPreferences: { offscreen: true } });
+    const win = new BrowserWindow({ width: shot.width ?? 1440, height: shot.height ?? 900, show: false, useContentSize: true, enableLargerThanScreen: true, backgroundColor: '#131217', webPreferences: { offscreen: true } });
     // A fresh page per shot: the demo data starts from scratch every time.
     await win.loadURL(`${base}&shot=${shot.name}${shot.hash}`).catch((err) => console.log('load', shot.name, err.message));
     await wait(1800);

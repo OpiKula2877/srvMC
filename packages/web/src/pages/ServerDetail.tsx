@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { editionOf, type Edition, type ServerInfo, type SystemInfo } from '@srvmc/shared';
-import { can, useAuth, type Cap } from '../auth.ts';
+import { can, useAuth } from '../auth.ts';
 import { ManualList } from '../components/ManualList.tsx';
+import { CoverCard } from './tabs/CoverCard.tsx';
 import { DiscordCard } from './tabs/DiscordCard.tsx';
 import { ProxyTab } from './tabs/ProxyTab.tsx';
 import { StatsTab } from './tabs/StatsTab.tsx';
@@ -11,12 +12,14 @@ import { Dropdown } from '../components/Dropdown.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { ConfirmDialog, useToast } from '../components/Overlays.tsx';
 import { AddressBox, ServerTile } from '../components/ServerBits.tsx';
-import { clock, gb, isActive, mcVersion, typeName } from '../format.ts';
+import { clock, gb, isActive, mcVersion, nameColor, typeName } from '../format.ts';
 import { loadHistory, useLive } from '../live.ts';
 import { href, navigate } from '../router.ts';
+import { tabsFor } from '../tabs.ts';
 import { FilesTab } from './tabs/FilesTab.tsx';
 import { LogsTab } from './tabs/LogsTab.tsx';
 import { OptionsTab } from './tabs/OptionsTab.tsx';
+import { WatchTab } from './tabs/WatchTab.tsx';
 import { PlayersTab } from './tabs/PlayersTab.tsx';
 import { GraphsTab } from './tabs/GraphsTab.tsx';
 import { ModsTab } from './tabs/ModsTab.tsx';
@@ -39,23 +42,6 @@ const SLEEP_OPTIONS = [
   { value: '30', label: t('After 30 minutes') },
   { value: '60', label: t('After an hour') },
   { value: '120', label: t('After 2 hours') },
-];
-
-// Each tab needs a capability; some only make sense for a kind of server.
-const TABS: { id: string; label: string; cap: Cap; only?: (s: ServerInfo) => boolean }[] = [
-  { id: 'konzole', label: t('Console'), cap: 'view' },
-  { id: 'nastaveni', label: t('Settings'), cap: 'manage' },
-  { id: 'proxy', label: t('Servers behind the proxy'), cap: 'manage', only: (s) => s.type === 'velocity' },
-  { id: 'hraci', label: t('Players'), cap: 'console', only: (s) => s.type !== 'velocity' },
-  { id: 'moznosti', label: t('Options'), cap: 'manage', only: (s) => s.type !== 'velocity' },
-  { id: 'zaznamy', label: t('Logs'), cap: 'console' },
-  { id: 'soubory', label: t('Files'), cap: 'manage' },
-  { id: 'svety', label: t('Worlds'), cap: 'manage', only: (s) => s.type !== 'velocity' },
-  { id: 'mody', label: t('Mods and plugins'), cap: 'manage' },
-  { id: 'grafy', label: t('Graphs'), cap: 'view' },
-  { id: 'statistiky', label: t('Statistics'), cap: 'console', only: (s) => s.type !== 'hytale' },
-  { id: 'planovac', label: t('Scheduler'), cap: 'manage' },
-  { id: 'sit', label: t('Network and domain'), cap: 'manage' },
 ];
 
 const QUICK: Record<Edition, string[]> = {
@@ -120,10 +106,10 @@ function Console({ server }: { server: ServerInfo }) {
       <div className="console-bar">
         <span style={{ fontWeight: 600 }}>{t('Console')}</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <button type="button" className="btn sm" aria-pressed={errorsOnly} onClick={() => setErrorsOnly((v) => !v)} style={errorsOnly ? { borderColor: 'var(--amber)', color: 'var(--amber-text)' } : undefined}>
+          <button type="button" className="btn ghost sm" aria-pressed={errorsOnly} onClick={() => setErrorsOnly((v) => !v)} style={errorsOnly ? { background: 'var(--amber-soft)', color: 'var(--amber-text)' } : undefined}>
             {t('Warnings and errors only')}
           </button>
-          <button type="button" className="btn sm" onClick={download} disabled={lines.length === 0}>
+          <button type="button" className="btn ghost sm" onClick={download} disabled={lines.length === 0}>
             {t('Download log')}
           </button>
         </div>
@@ -187,58 +173,52 @@ function Metrics({ server }: { server: ServerInfo }) {
   const last = isActive(server) ? recent.at(-1) : undefined;
   return (
     <aside className="col-side" aria-label={t('Load')}>
-      <h2 className="h2">{t('Load')}</h2>
-      <div className="card tight stack" style={{ gap: 8 }}>
-        <div className="kv" style={{ alignItems: 'baseline' }}>
-          <span className="muted" style={{ fontSize: 13 }}>
-            CPU
-          </span>
-          <span>
-            <span style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 600 }}>{last ? `${last.cpu.toFixed(0)} %` : '–'}</span>
-          </span>
+      <div className="panel">
+        <div className="stack" style={{ gap: 10 }}>
+          <div className="kv">
+            <span className="muted">CPU</span>
+            <span className="fig">{last ? `${last.cpu.toFixed(0)} %` : '–'}</span>
+          </div>
+          <Sparkline values={recent.map((p) => p.cpu)} max={100} color="var(--blue)" height={48} label={t('CPU use')} />
         </div>
-        <Sparkline values={recent.map((p) => p.cpu)} max={100} color="var(--blue)" height={60} label={t('CPU use')} />
-      </div>
-      <div className="card tight stack" style={{ gap: 8 }}>
-        <div className="kv" style={{ alignItems: 'baseline' }}>
-          <span className="muted" style={{ fontSize: 13 }}>
-            RAM
-          </span>
-          <span>
-            <span style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 600 }}>{last ? gb(last.memMb) : '–'}</span>{' '}
-            <span className="muted small">{t('of {ram}', { ram: gb(server.ramMaxMb) })}</span>
-          </span>
+        <div className="stack" style={{ gap: 10 }}>
+          <div className="kv">
+            <span className="muted">RAM</span>
+            <span>
+              <span className="fig">{last ? gb(last.memMb) : '–'}</span> <span className="muted small">{t('of {ram}', { ram: gb(server.ramMaxMb) })}</span>
+            </span>
+          </div>
+          <Sparkline values={recent.map((p) => p.memMb)} max={server.ramMaxMb * 1.15} color="var(--green)" height={48} label={t('Memory use')} />
         </div>
-        <Sparkline values={recent.map((p) => p.memMb)} max={server.ramMaxMb * 1.15} color="var(--green)" height={60} label={t('Memory use')} />
-      </div>
-      {last?.tps !== undefined && (
-        <div className="card tight kv" style={{ alignItems: 'baseline' }}>
-          <span className="muted" style={{ fontSize: 13 }}>
-            TPS
-          </span>
-          <span style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 600, color: last.tps < 15 ? 'var(--amber-text)' : undefined }}>{last.tps.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-        </div>
-      )}
-      <div className="card tight stack" style={{ gap: 10 }}>
-        <span style={{ fontWeight: 600 }}>{t('Players online ({n})', { n: server.players.length })}</span>
-        {server.players.length === 0 ? (
-          <span className="muted small">{t('Nobody is playing.')}</span>
-        ) : (
-          server.players.map((p) => (
-            <div key={p} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ width: 30, height: 30, borderRadius: 4, background: '#7fb069', display: 'grid', placeItems: 'center', fontFamily: 'var(--pixel)', fontSize: 18, color: 'var(--bg)' }}>
-                {p.charAt(0).toUpperCase()}
-              </span>
-              <span style={{ fontWeight: 500 }}>{p}</span>
-            </div>
-          ))
+        {last?.tps !== undefined && (
+          <div className="kv">
+            <span className="muted">TPS</span>
+            <span className="fig" style={{ color: last.tps < 15 ? 'var(--amber-text)' : undefined }}>
+              {last.tps.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            </span>
+          </div>
         )}
-      </div>
-      <div className="card tight stack" style={{ gap: 6 }}>
-        <span style={{ fontWeight: 600 }}>{t('Server folder')}</span>
-        <span className="mono small muted" style={{ wordBreak: 'break-all' }}>
-          {server.dir}
-        </span>
+        <div className="stack" style={{ gap: 12 }}>
+          <span className="muted">{t('Players online ({n})', { n: server.players.length })}</span>
+          {server.players.length === 0 ? (
+            <span className="small">{t('Nobody is playing.')}</span>
+          ) : (
+            server.players.map((p) => (
+              <div key={p} className="who">
+                <span className="head" style={{ ['--c' as string]: nameColor(p) }} aria-hidden="true">
+                  {p.charAt(0).toUpperCase()}
+                </span>
+                <span>{p}</span>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="muted">{t('Server folder')}</span>
+          <span className="mono small" style={{ wordBreak: 'break-all', color: 'var(--text-2)' }}>
+            {server.dir}
+          </span>
+        </div>
       </div>
     </aside>
   );
@@ -364,6 +344,7 @@ function Settings({ server, system }: { server: ServerInfo; system: SystemInfo |
           </div>
         )}
       </section>
+      <CoverCard server={server} />
       <DiscordCard key={server.id} server={server} />
     </div>
   );
@@ -426,28 +407,26 @@ export function ServerDetail({ id, tab, file, system }: { id: string; tab: strin
   };
 
   const s = server.status;
-  const tabs = TABS.filter((tb) => can(auth, tb.cap) && (!tb.only || tb.only(server)));
+  const tabs = tabsFor(server, auth);
 
   return (
     <main className="main">
-      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
+      {server.cover && <div className="cover" aria-hidden="true" />}
+      <header className="srv-header" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
         <ServerTile server={server} large />
-        <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-            <h1 style={{ fontFamily: 'var(--display)', fontSize: 26, fontWeight: 700, letterSpacing: '-0.01em' }}>{server.name}</h1>
+        <div style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 14px' }}>
+            <h1 className="h1" style={{ overflowWrap: 'anywhere' }}>{server.name}</h1>
             <StatusPill server={server} />
           </div>
-          <div className="muted" style={{ fontSize: 13, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <span>
-              {server.modpack ? `${server.modpack.title} ${server.modpack.versionNumber} · ${server.modpack.loader} ${server.version}` : `${typeName(server)} ${mcVersion(server)}`}
-              {!server.modpack && server.build && server.build !== 'official' ? ` · build ${server.build}` : ''}
-            </span>
-            {server.javaMajor && <span>· Java {server.javaMajor}</span>}
-            {server.runtime !== 'native' && <span>· {gb(server.ramMaxMb)} RAM</span>}
+          <div className="muted" style={{ fontSize: 13, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 18px' }}>
+            <span>{server.modpack ? `${server.modpack.title} ${server.modpack.versionNumber}` : `${typeName(server)} ${mcVersion(server)}`}</span>
+            {server.modpack && <span>{`${server.modpack.loader} ${server.version}`}</span>}
+            {!server.modpack && server.build && server.build !== 'official' && <span>build {server.build}</span>}
+            {server.javaMajor && <span>Java {server.javaMajor}</span>}
+            {server.runtime !== 'native' && <span>{gb(server.ramMaxMb)} RAM</span>}
+            <AddressBox server={server} />
           </div>
-        </div>
-        <div style={{ width: 260, maxWidth: '100%' }}>
-          <AddressBox server={server} />
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           {can(auth, 'manage') && s !== 'error' && !server.install && <PlayButton server={server} />}
@@ -556,6 +535,7 @@ export function ServerDetail({ id, tab, file, system }: { id: string; tab: strin
 
       {tab === 'nastaveni' && <Settings key={server.id} server={server} system={system} />}
       {tab === 'hraci' && <PlayersTab server={server} />}
+      {tab === 'sledovani' && <WatchTab key={server.id} server={server} />}
       {tab === 'moznosti' && <OptionsTab server={server} />}
       {tab === 'zaznamy' && <LogsTab server={server} />}
       {tab === 'soubory' && <FilesTab key={file ?? ''} server={server} openFile={file} />}

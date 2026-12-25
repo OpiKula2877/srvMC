@@ -22,7 +22,7 @@ function Head({ p, java }: { p: PlayerStat; java: boolean }) {
     return <img src={`https://mc-heads.net/avatar/${encodeURIComponent(p.uuid ?? p.name)}/32`} alt="" width={32} height={32} loading="lazy" style={{ borderRadius: 4, imageRendering: 'pixelated' }} onError={() => setBroken(true)} />;
   }
   return (
-    <span className="head" style={{ background: nameColor(p.name), width: 32, height: 32 }} aria-hidden="true">
+    <span className="head" style={{ ['--c' as string]: nameColor(p.name) }} aria-hidden="true">
       {p.name.charAt(0).toUpperCase()}
     </span>
   );
@@ -64,19 +64,19 @@ export function StatsTab({ server }: { server: ServerInfo }) {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <section className="grid-auto" style={{ ['--min' as string]: '180px', gap: 12 }} aria-label={t('Summary')}>
+      <dl className="figures" aria-label={t('Summary')}>
         {[
           [t('Players in total'), String(stats.length)],
           [t('Played in total'), hours(total)],
           [t('Online now'), String(stats.filter((p) => p.online).length)],
           [t('Plays the most'), sorted[0] && sort === 'time' ? sorted[0].name : [...stats].sort((a, b) => b.playMs - a.playMs)[0]!.name],
         ].map(([label, value]) => (
-          <div key={label} className="card tight stack" style={{ gap: 6 }}>
-            <span className="muted small">{label}</span>
-            <span style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 600 }}>{value}</span>
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
           </div>
         ))}
-      </section>
+      </dl>
 
       <div className="section-head">
         <h2 className="h2">{t('Players')}</h2>

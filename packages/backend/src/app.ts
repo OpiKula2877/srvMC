@@ -31,6 +31,7 @@ import { registerNetworkRoutes } from './routes/network.ts';
 import { registerWorldRoutes } from './routes/worlds.ts';
 import { registerPlayRoutes } from './routes/play.ts';
 import { PlayService } from './play/service.ts';
+import { registerWatchRoutes, WatchService } from './watch.ts';
 import { UpdateService } from './update.ts';
 import { Scheduler } from './scheduler.ts';
 import type { SecretBox } from './secrets.ts';
@@ -38,7 +39,7 @@ import { ServerStore } from './store.ts';
 import { Supervisor } from './supervisor.ts';
 import { t } from '@srvmc/shared';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -279,6 +280,7 @@ export async function startBackend(opts: BackendOptions = {}): Promise<Backend> 
   // Uploads stream straight to disk; the server icon is small enough to buffer.
   app.addContentTypeParser('application/octet-stream', (_req, payload, done) => done(null, payload));
   app.addContentTypeParser('image/png', { parseAs: 'buffer', bodyLimit: 512 * 1024 }, (_req, body, done) => done(null, body));
+  app.addContentTypeParser('image/jpeg', { parseAs: 'buffer', bodyLimit: 4 * 1024 * 1024 }, (_req, body, done) => done(null, body));
 
   const backups = new BackupService(manager, paths);
   const history = new MetricHistory(paths.metrics);
@@ -303,6 +305,7 @@ export async function startBackend(opts: BackendOptions = {}): Promise<Backend> 
   registerMonitorRoutes(app, manager, history, scheduler);
   registerNetworkRoutes(app, network);
   registerExtraRoutes(app, { discord, stats, addons, proxy, login });
+  registerWatchRoutes(app, new WatchService(manager));
   registerPlayRoutes(app, manager, play, (req) => isLoopback(req.socket.remoteAddress));
   registerUserRoutes(app, users, () => port, (req) => req.principal);
   app.get('/api/auth/language', () => ({ lang: getLang() }));
